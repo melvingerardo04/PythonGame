@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Games Collection — Play Tetris, Snake &amp; Checkers Online</title>
+    <meta name="description" content="Playable web arcade of Melvin Gerardo's Python &amp; Pygame classic games collection: Tetris, Snake, and 8x8 Checkers with high scores and sound effects.">
+    <meta property="og:title" content="Python Games Collection — Live Arcade">
+    <meta property="og:description" content="Play Tetris, Snake, and Checkers directly in your browser — faithfully adapted from the Pygame repository.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141c27'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23f5f3ee' font-family='sans-serif' font-weight='700' font-size='28'%3EPG%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./web/css/arcade.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">PG</span>
+                <div>
+                    <div class="brand-title">Python Games Collection</div>
+                    <div class="brand-sub">Playable Web Arcade &middot; Adapted from Pygame</div>
+                </div>
+            </div>
+
+            <nav class="game-tabs" aria-label="Choose a game">
+                <button type="button" class="game-tab active" data-game="tetris" id="tab-tetris">Tetris</button>
+                <button type="button" class="game-tab" data-game="snake" id="tab-snake">Snake</button>
+                <button type="button" class="game-tab" data-game="checkers" id="tab-checkers">Checkers</button>
+            </nav>
+
+            <div class="header-controls">
+                <label class="player-box" for="player-name-input">
+                    <span class="player-label">Player</span>
+                    <input type="text" id="player-name-input" maxlength="16" value="Melvs" aria-label="Player Name">
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sound-toggle" aria-pressed="false">Sound: Off</button>
+                <a href="https://github.com/melvingerardo04/PythonGame" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">GitHub &nearr;</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        <section class="intro-row">
+            <div>
+                <h1 id="active-game-heading" class="page-title">Tetris</h1>
+                <p id="active-game-desc" class="page-subtitle">Stack falling tetrominoes, hold pieces, clear lines, and climb through Easy, Medium, and Hard difficulties.</p>
+            </div>
+            <div class="highscore-strip" aria-label="Saved High Scores">
+                <div class="hs-chip">
+                    <span class="hs-label">Tetris Best</span>
+                    <strong class="mono" id="hs-tetris-val">0</strong>
+                    <small id="hs-tetris-name">—</small>
+                </div>
+                <div class="hs-chip">
+                    <span class="hs-label">Snake Best</span>
+                    <strong class="mono" id="hs-snake-val">0</strong>
+                    <small id="hs-snake-name">—</small>
+                </div>
+                <div class="hs-chip">
+                    <span class="hs-label">Checkers Wins</span>
+                    <strong class="mono" id="hs-checkers-val">0</strong>
+                    <small>Red / Dark</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- TETRIS STAGE -->
+        <section id="panel-tetris" class="game-panel active" aria-labelledby="tab-tetris">
+            <div class="stage-grid tetris-layout">
+                <div class="side-stack">
+                    <div class="panel-card">
+                        <div class="card-kicker">Hold Piece <kbd>C</kbd></div>
+                        <canvas id="tetris-hold-canvas" width="120" height="96" class="mini-canvas"></canvas>
+                    </div>
+                    <div class="panel-card">
+                        <div class="card-kicker">Difficulty</div>
+                        <div class="segmented" role="group" aria-label="Tetris Difficulty">
+                            <button type="button" class="seg-btn active" data-tetris-diff="easy">Easy</button>
+                            <button type="button" class="seg-btn" data-tetris-diff="medium">Medium</button>
+                            <button type="button" class="seg-btn" data-tetris-diff="hard">Hard</button>
+                        </div>
+                        <div class="stat-list">
+                            <div class="stat-row"><span>Score</span><strong class="mono" id="tetris-score">0</strong></div>
+                            <div class="stat-row"><span>Lines</span><strong class="mono" id="tetris-lines">0</strong></div>
+                            <div class="stat-row"><span>Level</span><strong class="mono" id="tetris-level">1</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="board-card">
+                    <div class="board-frame">
+                        <canvas id="tetris-canvas" width="300" height="600" aria-label="Tetris Game Board"></canvas>
+                        <div class="board-overlay" id="tetris-overlay">
+                            <div class="overlay-box">
+                                <h2 id="tetris-overlay-title">Ready to Stack?</h2>
+                                <p id="tetris-overlay-sub">Use Arrow Keys to move &amp; rotate, Space to hard drop, and C to hold.</p>
+                                <button type="button" class="btn btn-primary" id="btn-tetris-start">Start Game</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="touch-bar" aria-label="Tetris Touch Controls">
+                        <button type="button" class="btn btn-secondary btn-sm" data-tetris-act="left">&larr;</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-tetris-act="rotate">Rotate</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-tetris-act="right">&rarr;</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-tetris-act="down">&darr;</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-tetris-act="drop">Drop</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-tetris-act="hold">Hold</button>
+                    </div>
+                </div>
+
+                <div class="side-stack">
+                    <div class="panel-card">
+                        <div class="card-kicker">Next Piece</div>
+                        <canvas id="tetris-next-canvas" width="120" height="96" class="mini-canvas"></canvas>
+                    </div>
+                    <div class="panel-card">
+                        <div class="card-kicker">Controls</div>
+                        <ul class="key-guide">
+                            <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> Move piece</li>
+                            <li><kbd>&uarr;</kbd> Rotate clockwise</li>
+                            <li><kbd>&darr;</kbd> Soft drop</li>
+                            <li><kbd>Space</kbd> Hard drop</li>
+                            <li><kbd>C</kbd> Hold piece</li>
+                            <li><kbd>P</kbd> Pause / Resume</li>
+                        </ul>
+                        <div class="action-row">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-tetris-pause">Pause</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-tetris-restart">Restart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SNAKE STAGE -->
+        <section id="panel-snake" class="game-panel" aria-labelledby="tab-snake">
+            <div class="stage-grid two-col-layout">
+                <div class="board-card">
+                    <div class="board-frame">
+                        <canvas id="snake-canvas" width="480" height="480" aria-label="Snake Game Board"></canvas>
+                        <div class="board-overlay" id="snake-overlay">
+                            <div class="overlay-box">
+                                <h2 id="snake-overlay-title">Classic Snake</h2>
+                                <p id="snake-overlay-sub">Eat food to grow your snake without colliding with your own tail.</p>
+                                <button type="button" class="btn btn-primary" id="btn-snake-start">Start Snake</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dpad" aria-label="Snake Directional Pad">
+                        <button type="button" class="btn btn-secondary btn-sm dpad-up" data-snake-dir="up">&uarr;</button>
+                        <button type="button" class="btn btn-secondary btn-sm dpad-left" data-snake-dir="left">&larr;</button>
+                        <button type="button" class="btn btn-secondary btn-sm dpad-down" data-snake-dir="down">&darr;</button>
+                        <button type="button" class="btn btn-secondary btn-sm dpad-right" data-snake-dir="right">&rarr;</button>
+                    </div>
+                </div>
+
+                <div class="side-stack">
+                    <div class="panel-card">
+                        <div class="card-kicker">Live Scoreboard</div>
+                        <div class="stat-list">
+                            <div class="stat-row"><span>Current Score</span><strong class="mono" id="snake-score">0</strong></div>
+                            <div class="stat-row"><span>Snake Length</span><strong class="mono" id="snake-length">1</strong></div>
+                            <div class="stat-row"><span>High Score</span><strong class="mono" id="snake-best">0</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-kicker">Arena Rules</div>
+                        <div class="field-group">
+                            <span class="field-label">Edge Behavior</span>
+                            <div class="segmented" role="group" aria-label="Snake Wall Mode">
+                                <button type="button" class="seg-btn active" data-snake-walls="wrap">Wrap Around</button>
+                                <button type="button" class="seg-btn" data-snake-walls="solid">Solid Walls</button>
+                            </div>
+                        </div>
+                        <div class="field-group">
+                            <span class="field-label">Speed</span>
+                            <div class="segmented" role="group" aria-label="Snake Speed">
+                                <button type="button" class="seg-btn" data-snake-speed="slow">Chill</button>
+                                <button type="button" class="seg-btn active" data-snake-speed="normal">Classic</button>
+                                <button type="button" class="seg-btn" data-snake-speed="fast">Turbo</button>
+                            </div>
+                        </div>
+                        <div class="action-row">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-snake-pause">Pause</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-snake-restart">Restart</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-kicker">Controls</div>
+                        <ul class="key-guide">
+                            <li><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>WASD</kbd> Steer</li>
+                            <li><kbd>P</kbd> Pause / Resume</li>
+                            <li><kbd>C</kbd> Restart after game over</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHECKERS STAGE -->
+        <section id="panel-checkers" class="game-panel" aria-labelledby="tab-checkers">
+            <div class="stage-grid two-col-layout">
+                <div class="board-card">
+                    <div class="board-frame">
+                        <canvas id="checkers-canvas" width="520" height="520" aria-label="8x8 Checkers Board"></canvas>
+                        <div class="board-overlay hidden" id="checkers-overlay">
+                            <div class="overlay-box">
+                                <h2 id="checkers-overlay-title">Match Complete</h2>
+                                <p id="checkers-overlay-sub">Click below to start a fresh match.</p>
+                                <button type="button" class="btn btn-primary" id="btn-checkers-playagain">Play Again</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="side-stack">
+                    <div class="panel-card">
+                        <div class="card-kicker">Match Status</div>
+                        <div class="turn-indicator" id="checkers-turn-banner">
+                            <span class="turn-dot dot-dark" id="checkers-turn-dot"></span>
+                            <strong id="checkers-turn-text">Dark's Turn (Bottom)</strong>
+                        </div>
+                        <p class="status-note" id="checkers-status-note">Select one of your pieces to see highlighted legal moves.</p>
+                        <div class="stat-list">
+                            <div class="stat-row"><span>Dark Pieces</span><strong class="mono" id="checkers-dark-count">12</strong></div>
+                            <div class="stat-row"><span>Red Pieces</span><strong class="mono" id="checkers-red-count">12</strong></div>
+                            <div class="stat-row"><span>Moves Played</span><strong class="mono" id="checkers-moves-count">0</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-kicker">Game Mode</div>
+                        <div class="segmented" role="group" aria-label="Checkers Mode">
+                            <button type="button" class="seg-btn active" data-checkers-mode="ai">vs Computer</button>
+                            <button type="button" class="seg-btn" data-checkers-mode="2p">2-Player Local</button>
+                        </div>
+                        <div class="action-row" style="margin-top:14px;">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-checkers-restart">New Match</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-kicker">How to Play</div>
+                        <ul class="key-guide">
+                            <li>Click a piece to highlight valid diagonal moves in blue.</li>
+                            <li>Jump over an opponent's piece to capture it.</li>
+                            <li>Chain multiple jumps in one turn when available.</li>
+                            <li>Reach the opposite back row to crown a <strong>King</strong>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span><strong>Python Games Collection</strong> &mdash; Browser-playable edition of <a href="https://github.com/melvingerardo04/PythonGame" target="_blank" rel="noopener">melvingerardo04/PythonGame</a> (Tetris, Snake &amp; Checkers).</span>
+            <a href="https://portfolio-melvs0604.vercel.app" target="_blank" rel="noopener">Melvin Gerardo Portfolio &nearr;</a>
+        </div>
+    </footer>
+
+    <script type="module" src="./web/js/main.js"></script>
+</body>
+</html>
